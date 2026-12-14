@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { BookOpenCheck } from 'lucide-react';
+import { BookOpenCheck, Settings } from 'lucide-react';
 import ClickSpark from '@/components/ClickSpark';
 import Particles from '@/components/Particles';
 import Magnet from '@/components/Magnet';
@@ -9,11 +9,60 @@ import { PanelLeft } from '@/components/PanelLeft';
 import { PanelCenter } from '@/components/PanelCenter';
 import { PanelRight } from '@/components/PanelRight';
 import { TriptychModal, type ModalPayload } from '@/components/TriptychModal';
+import { AdminDashboard } from '@/components/AdminDashboard';
+import {
+  DEFAULT_TRIPTYCH_CONTENT,
+  mergeTriptychContent,
+  type TriptychContent,
+} from '@/data/triptychData';
 
 export function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState(
+    () => typeof window !== 'undefined' && window.location.pathname === '/admin'
+  );
+  const [content, setContent] = useState<TriptychContent>(DEFAULT_TRIPTYCH_CONTENT);
   const [gateVisible, setGateVisible] = useState(true);
   const [isUnfolded, setIsUnfolded] = useState(false);
   const [modal, setModal] = useState<ModalPayload>(null);
+
+  useEffect(() => {
+    fetch('/api/content')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.content) {
+          setContent(mergeTriptychContent(data.content));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAdminRoute(window.location.pathname === '/admin');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToAdmin = () => {
+    window.history.pushState({}, '', '/admin');
+    setIsAdminRoute(true);
+  };
+
+  const navigateToTriptych = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+  };
+
+  if (isAdminRoute) {
+    return (
+      <AdminDashboard
+        initialContent={content}
+        onContentSaved={(updated) => setContent(updated)}
+        onBackToTriptych={navigateToTriptych}
+      />
+    );
+  }
 
   const handleOpenTriptych = () => {
     setGateVisible(false);
@@ -59,7 +108,12 @@ export function App() {
         </div>
 
         {/* Entrance Gate (Matrix + Blade Runner Overlay) */}
-        <EntranceGate visible={gateVisible} onOpenTriptych={handleOpenTriptych} />
+        <EntranceGate
+          visible={gateVisible}
+          subtitle={content.gateSubtitle}
+          onOpenTriptych={handleOpenTriptych}
+          onOpenAdmin={navigateToAdmin}
+        />
 
         {/* Main Triptych Workspace */}
         <main className="relative z-10 mx-auto flex min-h-screen max-w-[1280px] flex-col items-center justify-center px-3 py-5 sm:px-6">
@@ -68,7 +122,7 @@ export function App() {
             initial={false}
             animate={{ opacity: gateVisible ? 0 : 1, y: gateVisible ? -10 : 0 }}
             transition={{ duration: 0.4 }}
-            className="mb-4 flex w-full items-center justify-center"
+            className="mb-4 flex w-full items-center justify-center gap-2.5"
           >
             <Magnet magnetStrength={1.5} padding={24}>
               <button
@@ -80,6 +134,14 @@ export function App() {
                 <span>Cerrar Tríptico</span>
               </button>
             </Magnet>
+            <button
+              onClick={navigateToAdmin}
+              title="Panel de Administración"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-[#0b1328]/80 px-3.5 py-2 text-xs font-medium text-white/70 backdrop-blur-md transition hover:border-purple-400/50 hover:text-purple-200"
+            >
+              <Settings className="h-3.5 w-3.5 text-purple-400" />
+              <span>Admin</span>
+            </button>
           </motion.div>
 
           {/* 3D Folding Triptych Container */}
@@ -101,13 +163,13 @@ export function App() {
               }}
             >
               <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/75 to-transparent" />
-              <PanelLeft onOpenModal={setModal} />
+              <PanelLeft content={content} onOpenModal={setModal} />
             </section>
 
             {/* CENTER PANEL */}
             <section className="panel-center triptych-scroll relative z-10 w-full rounded-2xl border border-cyan-400/35 bg-[#0e152b]/88 p-4 shadow-[0_24px_60px_rgba(0,243,255,0.12)] backdrop-blur-xl lg:h-[84vh] lg:flex-1 lg:overflow-y-auto">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-purple-500/70 via-cyan-400 to-purple-500/70" />
-              <PanelCenter onOpenModal={setModal} />
+              <PanelCenter content={content} onOpenModal={setModal} />
             </section>
 
             {/* RIGHT PANEL */}
@@ -123,7 +185,7 @@ export function App() {
               }}
             >
               <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/75 to-transparent" />
-              <PanelRight onOpenModal={setModal} />
+              <PanelRight content={content} onOpenModal={setModal} />
             </section>
           </div>
         </main>

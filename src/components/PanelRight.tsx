@@ -4,14 +4,15 @@ import { QrCode } from 'lucide-react';
 import SpotlightCard from '@/components/SpotlightCard';
 import Magnet from '@/components/Magnet';
 import StarBorder from '@/components/StarBorder';
-import { REBOBINA_STORIES } from '@/data/triptychData';
+import type { TriptychContent } from '@/data/triptychData';
 import type { ModalPayload } from '@/components/TriptychModal';
 
 interface PanelRightProps {
+  content: TriptychContent;
   onOpenModal: (modal: ModalPayload) => void;
 }
 
-export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
+export const PanelRight: React.FC<PanelRightProps> = ({ content, onOpenModal }) => {
   const [secondsLeft, setSecondsLeft] = useState(59 * 60 + 59);
 
   useEffect(() => {
@@ -42,18 +43,19 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
           onClick={() =>
             onOpenModal({
               kind: 'audio',
-              title: 'SOS Exámenes · Kit de Supervivencia',
+              title: `${content.oxigeno.sosTitle} · Kit de Supervivencia`,
               message:
                 'Audio guiado (30s): Técnicas rápidas de respiración 4-7-8 y organización por bloques antes de entrar al examen.',
+              audioUrl: content.oxigeno.sosAudioUrl,
             })
           }
           className="mb-4 w-full cursor-pointer rounded-xl border border-cyan-400/30 bg-gradient-to-br from-cyan-950/45 to-[#0b1328] p-3.5 text-left transition hover:border-cyan-300 hover:shadow-[0_0_18px_rgba(0,243,255,0.2)]"
         >
           <h4 className="font-display text-xs font-bold uppercase tracking-wider text-white">
-            SOS Exámenes
+            {content.oxigeno.sosTitle}
           </h4>
           <p className="mt-1 text-xs font-medium text-cyan-300">
-            🎧 Escuchar Kit de Supervivencia
+            {content.oxigeno.sosSubtitle}
           </p>
         </button>
 
@@ -62,25 +64,29 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
             Hack del mes
           </h3>
           <p className="mt-1 text-xs text-white/75">
-            Envía tu truco y gana el próximo número.
+            {content.oxigeno.hackCopy}
           </p>
         </div>
 
         <Magnet magnetStrength={1.6} padding={25}>
           <button
-            onClick={() =>
+            onClick={() => {
+              if (content.oxigeno.spotifyUrl) {
+                window.open(content.oxigeno.spotifyUrl, '_blank', 'noopener,noreferrer');
+                return;
+              }
               onOpenModal({
                 kind: 'info',
                 title: 'Rincón de Desconexión · Spotify',
                 message:
                   'Lista colaborativa del centro para los cambios de hora. ¡Propón tu canción favorita para el próximo timbre!',
                 accent: 'green',
-              })
-            }
+              });
+            }}
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1DB954] px-4 py-2.5 text-xs font-extrabold tracking-wide text-black shadow-[0_0_20px_rgba(29,185,84,0.35)] transition hover:brightness-110"
           >
             <span>🎵</span>
-            <span>Rincón de Desconexión (Spotify)</span>
+            <span>{content.oxigeno.spotifyLabel}</span>
           </button>
         </Magnet>
       </SpotlightCard>
@@ -103,7 +109,7 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
         <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.16em] text-rose-400">
           🚨 ALERTA RETO
         </h2>
-        <p className="mt-1 text-xs text-white/80">Enigma técnico del mes</p>
+        <p className="mt-1 text-xs text-white/80">{content.alerta.subtitle}</p>
 
         <div
           id="timer-display"
@@ -117,11 +123,9 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
             as="button"
             onClick={() =>
               onOpenModal({
-                kind: 'info',
+                kind: 'reto',
                 title: 'Alerta Reto',
-                message:
-                  '¡Reto aceptado! Resuelve el enigma técnico del mes antes de que el cronómetro llegue a 00:00.',
-                accent: 'red',
+                message: content.alerta.modalMessage,
               })
             }
             color="#ff0055"
@@ -151,7 +155,7 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
         </h2>
 
         <div className="flex items-center justify-around gap-2">
-          {REBOBINA_STORIES.map((story) => (
+          {content.rebobina.stories.map((story) => (
             <button
               key={story.id}
               title={story.title}
@@ -192,8 +196,7 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
               onOpenModal({
                 kind: 'fol',
                 title: 'Consultorio FOL',
-                message:
-                  'Has accedido al buzón anónimo. Envía tu consulta sobre contratos, nóminas o derechos laborales a: fol@centro.edu',
+                message: `Has accedido al buzón anónimo. Envía tu consulta sobre contratos, nóminas o derechos laborales aquí o a: ${content.fol.email}`,
               })
             }
             className="mx-auto flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-cyan-300/60 bg-white text-slate-950 shadow-[0_0_24px_rgba(0,243,255,0.28)] transition hover:scale-105 hover:shadow-[0_0_32px_rgba(0,243,255,0.5)]"
@@ -206,7 +209,7 @@ export const PanelRight: React.FC<PanelRightProps> = ({ onOpenModal }) => {
         </Magnet>
 
         <p className="mt-2.5 text-xs text-white/75">
-          Buzón anónimo de dudas laborales
+          {content.fol.description}
         </p>
       </SpotlightCard>
     </div>

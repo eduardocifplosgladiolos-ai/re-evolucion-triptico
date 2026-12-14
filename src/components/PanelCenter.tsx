@@ -5,16 +5,17 @@ import GradientText from '@/components/GradientText';
 import ShinyText from '@/components/ShinyText';
 import SpotlightCard from '@/components/SpotlightCard';
 import Magnet from '@/components/Magnet';
-import { INITIAL_OPINIONS, type OpinionItem } from '@/data/triptychData';
+import { INITIAL_OPINIONS, type OpinionItem, type TriptychContent } from '@/data/triptychData';
 import type { ModalPayload } from '@/components/TriptychModal';
 
 interface PanelCenterProps {
+  content: TriptychContent;
   onOpenModal: (modal: ModalPayload) => void;
 }
 
 const OPINIONS_STORAGE_KEY = 're_evolucion_opinions_v1';
 
-export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
+export const PanelCenter: React.FC<PanelCenterProps> = ({ content, onOpenModal }) => {
   const [bookOpen, setBookOpen] = useState(false);
   const [movieOpen, setMovieOpen] = useState(false);
 
@@ -40,19 +41,49 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
     }
   }, [opinions]);
 
+  useEffect(() => {
+    fetch('/api/submissions?category=opinion&public=1')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.submissions?.length > 0) {
+          const mapped: OpinionItem[] = data.submissions.map(
+            (s: { id: string; target?: string; author?: string; content: string }) => ({
+              id: s.id,
+              type: s.target === 'movie' ? 'movie' : 'book',
+              author: s.author || 'Anónimo',
+              text: s.content,
+            })
+          );
+          setOpinions(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handlePublishOpinion = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = opinionText.trim();
     if (!trimmed) return;
+    const author = opinionAuthor.trim() || 'Anónimo';
     const newItem: OpinionItem = {
       id: `${Date.now()}`,
       type: opinionType,
-      author: opinionAuthor.trim() || 'Anónimo',
+      author,
       text: trimmed,
     };
     setOpinions((prev) => [newItem, ...prev]);
     setOpinionText('');
     setOpinionAuthor('');
+    void fetch('/api/submissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'opinion',
+        target: opinionType,
+        author,
+        content: trimmed,
+      }),
+    }).catch(() => {});
   };
 
   return (
@@ -66,12 +97,12 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
             animationSpeed={5}
             glow={0.35}
           >
-            RE-EVOLUCIÓN
+            {content.headerTitle}
           </GradientText>
         </h1>
         <p className="mt-1 text-xs font-medium tracking-wider">
           <ShinyText
-            text="Plataforma de Comunicación Interactiva"
+            text={content.headerSubtitle}
             color="#94a3b8"
             shineColor="#00f3ff"
             speed={3.2}
@@ -104,6 +135,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
                 title: 'Dosis de éxito · Píldora Vídeo',
                 message:
                   'Trucos prácticos de productividad, gestión del tiempo y foco para afrontar las prácticas y exámenes del CIFP Los Gladiolos.',
+                videoUrl: content.botiquin.videoUrl,
               })
             }
             className="group flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-cyan-400/35 bg-gradient-to-r from-[#0d1936] via-[#132248] to-[#0d1936] px-4 py-3 text-xs font-semibold text-cyan-200 transition hover:border-cyan-300 hover:shadow-[0_0_20px_rgba(0,243,255,0.25)]"
@@ -111,7 +143,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/20 text-cyan-300 transition group-hover:scale-110">
               <Play className="ml-0.5 h-3.5 w-3.5" />
             </span>
-            <span>▶ [Píldora Vídeo: Trucos Productividad]</span>
+            <span>{content.botiquin.videoLabel}</span>
           </button>
         </div>
 
@@ -122,13 +154,13 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
           </h3>
           <div className="rounded-xl border border-cyan-400/25 bg-black/35 p-3 text-xs leading-relaxed text-white/80">
             <p>
-              <strong className="text-cyan-300">Soft Skill:</strong> Empatía
+              <strong className="text-cyan-300">Soft Skill:</strong> {content.botiquin.softSkill}
             </p>
             <p>
-              <strong className="text-cyan-300">Prospecto:</strong> Vía de administración: Cerebro
+              <strong className="text-cyan-300">Prospecto:</strong> {content.botiquin.prospecto}
             </p>
             <p>
-              <strong className="text-cyan-300">Indicaciones:</strong> Mayor empleabilidad, menos dramas.
+              <strong className="text-cyan-300">Indicaciones:</strong> {content.botiquin.indicaciones}
             </p>
           </div>
 
@@ -141,6 +173,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
                   title: 'Audio Prospecto',
                   message:
                     'Reproduciendo audio (30s): Simulación realizada por el alumnado sobre soft skills y gestión de crisis en el entorno sanitario.',
+                  audioUrl: content.botiquin.audioUrl,
                 })
               }
               className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-purple-400/40 bg-purple-500/10 px-3.5 py-2.5 text-left transition hover:border-purple-300 hover:bg-purple-500/20"
@@ -153,7 +186,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
                 🧪
               </motion.span>
               <span className="text-xs font-medium text-purple-100">
-                Toca la ampolla para escuchar el caso real (30s)
+                {content.botiquin.audioLabel}
               </span>
             </button>
           </Magnet>
@@ -165,7 +198,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
             Test de alergia: Soft Skills
           </h3>
           <p className="mb-2.5 text-xs text-white/80">
-            ¿Qué haces si un compañero te critica injustamente?
+            {content.botiquin.testQuestion}
           </p>
           <div className="space-y-1.5">
             {[
@@ -216,7 +249,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
           🌋 Magma Cultural
         </h2>
         <p className="mb-3 text-xs text-white/75">
-          Recomendaciones vinculadas a cada familia profesional:
+          {content.magma.intro}
         </p>
 
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -257,7 +290,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
                     Recomendación · Sanidad
                   </div>
                   <p className="text-[11px] leading-snug text-white/90">
-                    &ldquo;El gen: una historia íntima&rdquo; — Genética, ética y laboratorio clínico.
+                    {content.magma.bookText}
                   </p>
                 </motion.div>
               )}
@@ -337,7 +370,7 @@ export const PanelCenter: React.FC<PanelCenterProps> = ({ onOpenModal }) => {
                   className="mt-2"
                 >
                   <p className="text-[11px] leading-snug text-white/90">
-                    &ldquo;Gattaca&rdquo; — Bioética, superación y futuro profesional.
+                    {content.magma.movieText}
                   </p>
                 </motion.div>
               )}

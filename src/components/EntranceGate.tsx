@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Film, X, Sparkles } from 'lucide-react';
+import { Film, X, Sparkles, Settings } from 'lucide-react';
 import LetterGlitch from '@/components/LetterGlitch';
 import BlurText from '@/components/BlurText';
 import DecryptedText from '@/components/DecryptedText';
@@ -9,10 +9,17 @@ import StarBorder from '@/components/StarBorder';
 
 interface EntranceGateProps {
   visible: boolean;
+  subtitle?: string;
   onOpenTriptych: () => void;
+  onOpenAdmin?: () => void;
 }
 
-export const EntranceGate: React.FC<EntranceGateProps> = ({ visible, onOpenTriptych }) => {
+export const EntranceGate: React.FC<EntranceGateProps> = ({
+  visible,
+  subtitle = 'Plataforma de Comunicación Interactiva del CIFP Los Gladiolos',
+  onOpenTriptych,
+  onOpenAdmin,
+}) => {
   const [showCredits, setShowCredits] = useState(false);
 
   return (
@@ -96,7 +103,7 @@ export const EntranceGate: React.FC<EntranceGateProps> = ({ visible, onOpenTript
             {/* React Bits DecryptedText Subtitle */}
             <div className="mb-10 max-w-xl text-sm font-light tracking-wide text-cyan-100/85 sm:text-lg">
               <DecryptedText
-                text="Plataforma de Comunicación Interactiva del CIFP Los Gladiolos"
+                text={subtitle}
                 animateOn="view"
                 sequential={true}
                 revealDirection="start"
@@ -129,17 +136,30 @@ export const EntranceGate: React.FC<EntranceGateProps> = ({ visible, onOpenTript
             </Magnet>
           </div>
 
-          {/* Bottom Credits Button */}
-          <motion.button
+          {/* Bottom Credits & Admin Buttons */}
+          <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7 }}
-            onClick={() => setShowCredits(true)}
-            className="absolute bottom-7 z-10 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-black/50 px-5 py-2 text-xs font-medium tracking-wider text-white/80 backdrop-blur-md transition hover:border-cyan-400/50 hover:text-cyan-300"
+            className="absolute bottom-7 z-10 flex items-center gap-2.5"
           >
-            <Film className="h-3.5 w-3.5 text-cyan-400" />
-            <span>🎬 Créditos</span>
-          </motion.button>
+            <button
+              onClick={() => setShowCredits(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-black/50 px-5 py-2 text-xs font-medium tracking-wider text-white/80 backdrop-blur-md transition hover:border-cyan-400/50 hover:text-cyan-300"
+            >
+              <Film className="h-3.5 w-3.5 text-cyan-400" />
+              <span>🎬 Créditos</span>
+            </button>
+            {onOpenAdmin && (
+              <button
+                onClick={onOpenAdmin}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-4 py-2 text-xs font-medium tracking-wider text-white/65 backdrop-blur-md transition hover:border-purple-400/50 hover:text-purple-300"
+              >
+                <Settings className="h-3.5 w-3.5 text-purple-400" />
+                <span>Admin</span>
+              </button>
+            )}
+          </motion.div>
 
           {/* Credits Crawl Overlay */}
           <AnimatePresence>

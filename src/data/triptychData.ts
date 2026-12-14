@@ -57,6 +57,7 @@ export interface StorySlide {
   detail: string;
   accent: string;
   badge: string;
+  imageUrl?: string;
 }
 
 export interface StoryGroup {
@@ -149,3 +150,143 @@ export const INITIAL_OPINIONS: OpinionItem[] = [
     text: 'Muy recomendable para entender la genética moderna.',
   },
 ];
+
+export interface TriptychContent {
+  headerTitle: string;
+  headerSubtitle: string;
+  gateSubtitle: string;
+  pulso: {
+    intro: string;
+    timeline: Array<{ era: string; text: string }>;
+    tallerCopy: string;
+    realidadText: string;
+    pdfUrl?: string;
+  };
+  brujula: {
+    interviewTitle: string;
+    interviewQuote: string;
+    pollQuestion: string;
+    pollOptionA: string;
+    pollOptionB: string;
+  };
+  botiquin: {
+    videoLabel: string;
+    videoUrl?: string;
+    softSkill: string;
+    prospecto: string;
+    indicaciones: string;
+    audioLabel: string;
+    audioUrl?: string;
+    testQuestion: string;
+  };
+  magma: {
+    intro: string;
+    bookText: string;
+    bookCoverUrl?: string;
+    movieText: string;
+    movieUrl?: string;
+  };
+  oxigeno: {
+    sosTitle: string;
+    sosSubtitle: string;
+    sosAudioUrl?: string;
+    hackCopy: string;
+    spotifyLabel: string;
+    spotifyUrl?: string;
+  };
+  alerta: {
+    subtitle: string;
+    modalMessage: string;
+  };
+  rebobina: {
+    stories: StoryGroup[];
+  };
+  fol: {
+    email: string;
+    description: string;
+  };
+}
+
+export const DEFAULT_TRIPTYCH_CONTENT: TriptychContent = {
+  headerTitle: 'RE-EVOLUCIÓN',
+  headerSubtitle: 'Plataforma de Comunicación Interactiva',
+  gateSubtitle: 'Plataforma de Comunicación Interactiva del CIFP Los Gladiolos',
+  pulso: {
+    intro: '¿Cómo sobrevivieron? Explora los orígenes sorprendentes de cada profesión.',
+    timeline: [
+      { era: 'S. XVIII:', text: 'Inicios del laboratorio.' },
+      { era: 'S. XIX:', text: 'Descubrimiento de la asepsia.' },
+      { era: 'S. XX:', text: 'Revolución tecnológica.' },
+    ],
+    tallerCopy: 'Cuando tu oficio era magia, guerra o brujería.',
+    realidadText: '¡REALIDAD: La sanidad es el motor del futuro!',
+    pdfUrl: '',
+  },
+  brujula: {
+    interviewTitle: 'Entrevista Exclusiva · Cantera Gladiolos',
+    interviewQuote: '"El camino hacia el éxito laboral" — Ex Alumno 2024',
+    pollQuestion: '¿Quién será el protagonista el mes que viene?',
+    pollOptionA: 'Expertos Clínicos',
+    pollOptionB: 'Innovadores Sociales',
+  },
+  botiquin: {
+    videoLabel: '▶ [Píldora Vídeo: Trucos Productividad]',
+    videoUrl: '',
+    softSkill: 'Empatía',
+    prospecto: 'Vía de administración: Cerebro',
+    indicaciones: 'Mayor empleabilidad, menos dramas.',
+    audioLabel: 'Toca la ampolla para escuchar el caso real (30s)',
+    audioUrl: '',
+    testQuestion: '¿Qué haces si un compañero te critica injustamente?',
+  },
+  magma: {
+    intro: 'Recomendaciones vinculadas a cada familia profesional:',
+    bookText: '“El gen: una historia íntima” — Genética, ética y laboratorio clínico.',
+    bookCoverUrl: '',
+    movieText: '“Gattaca” — Bioética, superación y futuro profesional.',
+    movieUrl: '',
+  },
+  oxigeno: {
+    sosTitle: 'SOS Exámenes',
+    sosSubtitle: '🎧 Escuchar Kit de Supervivencia',
+    sosAudioUrl: '',
+    hackCopy: 'Envía tu truco y gana el próximo número.',
+    spotifyLabel: 'Rincón de Desconexión (Spotify)',
+    spotifyUrl: '',
+  },
+  alerta: {
+    subtitle: 'Enigma técnico del mes',
+    modalMessage:
+      '¡Reto aceptado! Resuelve el enigma técnico del mes antes de que el cronómetro llegue a 00:00.',
+  },
+  rebobina: {
+    stories: REBOBINA_STORIES,
+  },
+  fol: {
+    email: 'fol@centro.edu',
+    description: 'Buzón anónimo de dudas laborales',
+  },
+};
+
+export function mergeTriptychContent(
+  remote: Partial<TriptychContent> | null | undefined
+): TriptychContent {
+  if (!remote) return DEFAULT_TRIPTYCH_CONTENT;
+  return {
+    ...DEFAULT_TRIPTYCH_CONTENT,
+    ...remote,
+    pulso: { ...DEFAULT_TRIPTYCH_CONTENT.pulso, ...(remote.pulso || {}) },
+    brujula: { ...DEFAULT_TRIPTYCH_CONTENT.brujula, ...(remote.brujula || {}) },
+    botiquin: { ...DEFAULT_TRIPTYCH_CONTENT.botiquin, ...(remote.botiquin || {}) },
+    magma: { ...DEFAULT_TRIPTYCH_CONTENT.magma, ...(remote.magma || {}) },
+    oxigeno: { ...DEFAULT_TRIPTYCH_CONTENT.oxigeno, ...(remote.oxigeno || {}) },
+    alerta: { ...DEFAULT_TRIPTYCH_CONTENT.alerta, ...(remote.alerta || {}) },
+    rebobina: {
+      stories:
+        remote.rebobina?.stories && remote.rebobina.stories.length > 0
+          ? remote.rebobina.stories
+          : DEFAULT_TRIPTYCH_CONTENT.rebobina.stories,
+    },
+    fol: { ...DEFAULT_TRIPTYCH_CONTENT.fol, ...(remote.fol || {}) },
+  };
+}

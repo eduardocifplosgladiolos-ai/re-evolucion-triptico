@@ -9,12 +9,14 @@ import {
   type ErasmusDestination,
 } from '@/data/triptychData';
 import type { ModalPayload } from '@/components/TriptychModal';
+import type { TriptychContent } from '@/data/triptychData';
 
 interface PanelLeftProps {
+  content: TriptychContent;
   onOpenModal: (modal: ModalPayload) => void;
 }
 
-export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
+export const PanelLeft: React.FC<PanelLeftProps> = ({ content, onOpenModal }) => {
   const [parchmentOpen, setParchmentOpen] = useState(false);
   const [hourglassFlipped, setHourglassFlipped] = useState(false);
   const [mitoShattered, setMitoShattered] = useState(false);
@@ -158,7 +160,7 @@ export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
           </span>
         </div>
         <p className="mb-3.5 text-xs leading-relaxed text-white/75">
-          ¿Cómo sobrevivieron? Explora los orígenes sorprendentes de cada profesión.
+          {content.pulso.intro}
         </p>
 
         {/* Parchment Trigger */}
@@ -196,16 +198,22 @@ export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
                     Línea del Tiempo Interactiva
                   </h4>
                   <ul className="mt-2 space-y-1.5 border-l-2 border-[#8b5a2b]/60 pl-3 text-xs font-medium">
-                    <li>
-                      <span className="font-bold text-[#7a4c22]">S. XVIII:</span> Inicios del laboratorio.
-                    </li>
-                    <li>
-                      <span className="font-bold text-[#7a4c22]">S. XIX:</span> Descubrimiento de la asepsia.
-                    </li>
-                    <li>
-                      <span className="font-bold text-[#7a4c22]">S. XX:</span> Revolución tecnológica.
-                    </li>
+                    {content.pulso.timeline.map((item, idx) => (
+                      <li key={idx}>
+                        <span className="font-bold text-[#7a4c22]">{item.era}</span> {item.text}
+                      </li>
+                    ))}
                   </ul>
+                  {content.pulso.pdfUrl && (
+                    <a
+                      href={content.pulso.pdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#8b5a2b]/40 bg-[#ebd5a7] px-2.5 py-1 text-[11px] font-bold text-[#24170c] hover:brightness-95"
+                    >
+                      📄 Abrir documento adjunto
+                    </a>
+                  )}
                 </div>
 
                 {/* Taller del tiempo + Hourglass */}
@@ -214,7 +222,7 @@ export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
                     Taller del tiempo
                   </h4>
                   <p className="mt-1 text-[11px] text-[#523a24]">
-                    Cuando tu oficio era magia, guerra o brujería.
+                    {content.pulso.tallerCopy}
                   </p>
 
                   <button
@@ -285,7 +293,7 @@ export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
                           animate={{ opacity: 1, scale: 1 }}
                           className="text-xs font-extrabold leading-snug text-[#0b4f56]"
                         >
-                          ¡REALIDAD: La sanidad es el motor del futuro!
+                          {content.pulso.realidadText}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -325,49 +333,65 @@ export const PanelLeft: React.FC<PanelLeftProps> = ({ onOpenModal }) => {
             Cantera Gladiolos
           </span>
           <h4 className="mt-0.5 text-xs font-bold uppercase tracking-wide text-white">
-            Entrevista Exclusiva · Cantera Gladiolos
+            {content.brujula.interviewTitle}
           </h4>
           <p className="mt-1 text-xs italic text-white/75">
-            &ldquo;El camino hacia el éxito laboral&rdquo; — Ex Alumno 2024
+            {content.brujula.interviewQuote}
           </p>
         </div>
 
         {/* Feedback Poll */}
         <div className="mb-4 rounded-xl border border-white/10 bg-black/30 p-3">
           <p className="mb-2.5 text-xs font-medium text-white/85">
-            ¿Quién será el protagonista el mes que viene?
+            {content.brujula.pollQuestion}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Magnet magnetStrength={1.5} padding={16} wrapperClassName="w-full min-w-0">
               <button
-                onClick={() =>
+                onClick={() => {
+                  void fetch('/api/submissions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      category: 'poll',
+                      target: 'brujula',
+                      content: content.brujula.pollOptionA,
+                    }),
+                  }).catch(() => {});
                   onOpenModal({
                     kind: 'info',
                     title: 'Voto registrado',
-                    message:
-                      'Has votado por "Expertos Clínicos" como protagonista del próximo mes.',
+                    message: `Has votado por "${content.brujula.pollOptionA}" como protagonista del próximo mes.`,
                     accent: 'cyan',
-                  })
-                }
+                  });
+                }}
                 className="w-full cursor-pointer rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-2 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-400/25"
               >
-                Expertos Clínicos
+                {content.brujula.pollOptionA}
               </button>
             </Magnet>
             <Magnet magnetStrength={1.5} padding={16} wrapperClassName="w-full min-w-0">
               <button
-                onClick={() =>
+                onClick={() => {
+                  void fetch('/api/submissions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      category: 'poll',
+                      target: 'brujula',
+                      content: content.brujula.pollOptionB,
+                    }),
+                  }).catch(() => {});
                   onOpenModal({
                     kind: 'info',
                     title: 'Voto registrado',
-                    message:
-                      'Has votado por "Innovadores Sociales" como protagonista del próximo mes.',
+                    message: `Has votado por "${content.brujula.pollOptionB}" como protagonista del próximo mes.`,
                     accent: 'purple',
-                  })
-                }
+                  });
+                }}
                 className="w-full cursor-pointer rounded-lg border border-purple-400/35 bg-purple-400/10 px-2.5 py-2 text-[11px] font-semibold text-purple-200 transition hover:bg-purple-400/25"
               >
-                Innovadores Sociales
+                {content.brujula.pollOptionB}
               </button>
             </Magnet>
           </div>
