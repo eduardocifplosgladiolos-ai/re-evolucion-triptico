@@ -68,11 +68,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authError, setAuthError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<'content' | 'submissions'>('content');
+  const [tab, setTab] = useState<'content' | 'submissions' | 'security'>('content');
   const [draft, setDraft] = useState<TriptychContent>(initialContent);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwStatus, setPwStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [changingPw, setChangingPw] = useState(false);
 
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [filterCat, setFilterCat] = useState<string>('all');
@@ -219,6 +225,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
     if (res.ok) {
       setSubmissions((prev) => prev.filter((item) => item.id !== id));
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwStatus(null);
+    if (newPw !== confirmPw) {
+      setPwStatus({ ok: false, text: 'La nueva contraseña y su confirmación no coinciden.' });
+      return;
+    }
+    setChangingPw(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwStatus({ ok: false, text: data.error || 'No se pudo cambiar la contraseña.' });
+      } else {
+        setPwStatus({ ok: true, text: '✓ Contraseña actualizada correctamente.' });
+        setCurrentPw('');
+        setNewPw('');
+        setConfirmPw('');
+      }
+    } catch {
+      setPwStatus({ ok: false, text: 'Error de red al cambiar la contraseña.' });
+    } finally {
+      setChangingPw(false);
     }
   };
 
@@ -404,6 +440,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }`}
                 >
                   <Users className="h-4 w-4" /> Envíos del Alumnado
+                </button>
+                <button
+                  onClick={() => setTab('security')}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
+                    tab === 'security'
+                      ? 'border-amber-400 bg-amber-400/20 text-amber-100'
+                      : 'border-white/15 bg-white/5 text-white/70 hover:text-white'
+                  }`}
+                >
+                  <Lock className="h-4 w-4" /> Cambiar Contraseña
                 </button>
               </div>
 
@@ -669,6 +715,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
               </div>
+            ) : tab === 'security' ? (
+              /* CHANGE PASSWORD PANEL */
+              <form
+                onSubmit={handleChangePassword}
+                className="mx-auto max-w-md space-y-4 rounded-2xl border border-amber-400/25 bg-[#0b1122]/85 p-5"
+              >
+                <h3 className="font-display text-sm font-bold uppercase tracking-wider text-amber-300">
+                  Cambiar contraseña de {adminUser}
+                </h3>
+                {pwStatus && (
+                  <div
+                    className={`rounded-xl border p-3 text-xs ${
+                      pwStatus.ok
+                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                        : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                    }`}
+                  >
+                    {pwStatus.text}
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <label className="block text-xs text-white/75">Contraseña actual</label>
+                  <input
+                    type="password"
+                    value={currentPw}
+                    onChange={(e) => setCurrentPw(e.target.value)}
+                    required
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs text-white/75">Nueva contraseña</label>
+                  <input
+                    type="password"
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    required
+                    minLength={4}
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs text-white/75">Repetir nueva contraseña</label>
+                  <input
+                    type="password"
+                    value={confirmPw}
+                    onChange={(e) => setConfirmPw(e.target.value)}
+                    required
+                    minLength={4}
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={changingPw}
+                  className="w-full cursor-pointer rounded-xl border border-amber-400/50 bg-amber-400/20 py-2.5 text-xs font-extrabold uppercase tracking-wider text-amber-100 transition hover:bg-amber-400/30 disabled:opacity-50"
+                >
+                  {changingPw ? 'Actualizando...' : 'Guardar nueva contraseña'}
+                </button>
+              </form>
             ) : (
               /* SUBMISSIONS VIEWER */
               <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0b1122]/85 p-4">
